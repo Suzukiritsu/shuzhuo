@@ -1,20 +1,8 @@
 # 书桌
 
-A desk for your PDFs. Each one is bound as a book, or stapled as a few sheets, and you turn its pages by hand and write on them.
-
-**https://suzukiritsu.github.io/shuzhuo/**
+https://suzukiritsu.github.io/shuzhuo/
 
 ![](cover.jpg)
-
-- Bring in a PDF: tap the pile, then 导入. Files, handwriting and places stay in your browser; nothing is uploaded.
-- Drag a page by its edge, or tap it. Drag the ribbon of page numbers and a whole block of pages goes over.
-- Pen with pressure, highlighter, eraser (or the pen's side button).
-- Six papers, with weight, tooth, sheen, shade and age to set.
-- Tap the lamp for another room.
-
-Made for a tablet, works on a computer too. Plain files, no build step: serve the folder with any web server.
-
-## What it contains
 
 | | | |
 |---|---|---|
