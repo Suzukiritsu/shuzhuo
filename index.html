@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>书桌</title>
+<meta name="description" content="把 PDF 变成能翻、能写的书">
+<meta property="og:title" content="书桌"><meta property="og:description" content="把 PDF 变成能翻、能写的书"><meta property="og:type" content="website"><meta property="og:url" content="https://suzukiritsu.github.io/shuzhuo/"><meta property="og:image" content="https://suzukiritsu.github.io/shuzhuo/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="app.webmanifest"><meta name="mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+<meta name="theme-color" content="#d3cdc4">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<style>
+:root { color-scheme: light; --out: cubic-bezier(.2,.8,.2,1); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #0a0908; color: var(--fg); font: 500 15px/1.3 "Noto Sans SC", "PingFang SC", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+#stage, #was, #live, #tail { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#stage { touch-action: none; outline: none; }
+#was, #live, #tail { pointer-events: none; }
+#was { opacity: 0; }
+body:is([data-mode=desk], [data-mode=shelf])[data-ready=yes] #stage { cursor: pointer; }
+#ring { position: fixed; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #3a2f24; background: #ffffff80; pointer-events: none; opacity: 0; transition: opacity .12s; }
+#note { left: 50%; bottom: max(5vh, 24px); transform: translateX(-50%); max-width: calc(100vw - 40px); padding: 12px 20px; border-radius: 22px; font-size: 15px; text-align: center; pointer-events: none; transition: opacity .4s, visibility 0s .4s; z-index: 10; }
+html[data-tone=light], html[data-tone=light] body { background: #d3cdc4; }
+body[data-note=on] #note { visibility: visible; opacity: 1; transition: opacity .4s; }
+
+/* while the desk is brought: every movement here is a transform, so it goes on whatever else the page is doing */
+#load { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; background: #e4dfd7; color: #3b352d; transition: opacity .7s, visibility 0s .7s; contain: strict; }
+html[data-tone=dark] #load { background: #131314; color: #cfc8bd; }
+body[data-ready=yes] #load { opacity: 0; visibility: hidden; pointer-events: none; }
+.tome { position: relative; width: 132px; height: 88px; perspective: 520px; transform: rotateX(18deg); }
+.tome::before { content: ""; position: absolute; inset: -4px -5px -5px; border-radius: 4px; background: #17372f; box-shadow: 0 16px 26px -10px #2b1f1066; }
+html[data-tone=dark] .tome::before { background: #a5532f; box-shadow: 0 18px 30px -10px #000; }
+.tome b, .tome i { position: absolute; top: 0; width: 50%; height: 100%; background: linear-gradient(90deg, #cfc4b1, #f3ecdf 22%, #faf5ea 70%, #f1eadc); border-radius: 0 2px 2px 0; }
+.tome b { left: 0; border-radius: 2px 0 0 2px; background: linear-gradient(270deg, #cfc4b1, #f3ecdf 22%, #faf5ea 70%, #f1eadc); } .tome b + b { left: 50%; border-radius: 0 2px 2px 0; background: linear-gradient(90deg, #cfc4b1, #f3ecdf 22%, #faf5ea 70%, #f1eadc); }
+.tome i { left: 50%; transform-origin: 0 50%; will-change: transform; animation: leaf 2.4s cubic-bezier(.45,.05,.4,1) infinite; } .tome i:nth-of-type(2) { animation-delay: -.8s; } .tome i:nth-of-type(3) { animation-delay: -1.6s; }
+@keyframes leaf { 0%, 8% { transform: rotateY(-1deg); } 62%, 100% { transform: rotateY(-179deg); } }
+.way { width: 132px; height: 2px; margin-top: 40px; border-radius: 1px; overflow: hidden; background: #8884; }
+.way span { display: block; height: 100%; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; will-change: transform; transition: transform .5s linear; }
+#part { margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .7; }
+body[data-stuck=yes] .tome i { animation-play-state: paused; } body[data-stuck=yes] :is(.way, #part) { visibility: hidden; }
+
+/* the controls: clear glass, light by day and dark at night */
+:root { --fg: #1a1b1d; --dim: #1a1b1da8; --hair: #1a1b1d1c; --over: #1a1b1d12; --down: #1a1b1d1f; --lens: #ffffff80; --pane: linear-gradient(115deg, #fffdf985, #fffdf95c 42%, #fffdf966 70%, #fffdf98a); --thick: #fbf8f2c2; --behind: blur(9px) saturate(1.3) brightness(1.12); --far: blur(26px) saturate(1.3) brightness(1.1); --rim: conic-gradient(from -50deg, #fff, #ffffff80 14%, #ffffff40 34%, #ffffffd0 50%, #ffffff40 66%, #ffffff80 86%, #fff); --drop: 0 12px 30px -14px #3a2a1a80, 0 0 0 .5px #3a2a1a1f, inset 0 0 14px -6px #ffffffb0; --nib: #16181c; --blue: #2348a8; --red: #c02a22; --mark: #e0b81c; }
+html[data-tone=dark] { --fg: #f6f3ee; --dim: #f6f3eeb0; --hair: #ffffff1f; --over: #ffffff14; --down: #ffffff26; --lens: #ffffff24; --pane: linear-gradient(115deg, #ffffff1c, #ffffff0b 40%, #ffffff0e 70%, #ffffff1a), #1212147a; --thick: #1a1a1cb8; --behind: blur(9px) saturate(1.4) brightness(.72); --far: blur(26px) saturate(1.3) brightness(.62); --rim: conic-gradient(from -50deg, #ffffffc8, #ffffff30 14%, #ffffff18 34%, #ffffff70 50%, #ffffff18 66%, #ffffff30 86%, #ffffffc8); --drop: 0 16px 36px -16px #000, inset 0 0 16px -6px #ffffff24; --nib: #060607; --blue: #7ea6ff; --red: #ff7a6e; --mark: #ffd95a; }
+.pane { position: fixed; color: var(--fg); background: var(--pane); backdrop-filter: var(--bend,) var(--behind); box-shadow: var(--drop); visibility: hidden; opacity: 0; transition: transform .3s var(--out), opacity .2s, visibility 0s .3s; }
+.pane.thick { background: var(--thick); backdrop-filter: var(--far); }
+.pane::before, #lens::before, #as [aria-pressed=true]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: var(--rim); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+body[data-bar=on][data-mode=read] :is(#bar, #tools), body[data-mode=shelf] #near, body[data-card=on][data-mode=desk] #card, body[data-mode=desk][data-lamp=out][data-ready=yes]:not([data-card=on]) #light, body[data-bar=on][data-mode=read][data-panel=on] #panel { visibility: visible; opacity: 1; transform: var(--at, none); transition: transform .42s var(--out), opacity .22s; }
+svg.i { display: block; width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.key { position: relative; flex: none; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--fg); transition: background .16s, transform .2s var(--out), opacity .16s; }
+.key svg.i { opacity: .82; transition: opacity .16s, transform .26s var(--out); }
+.key:is([aria-pressed=true], [aria-expanded=true]) svg.i { opacity: 1; }
+.key[aria-expanded=true] { background: var(--over); }
+.key:active { background: var(--down); transform: scale(.92); transition-duration: .06s; }
+.key:disabled { opacity: .3; pointer-events: none; }
+.key[hidden] { display: none; }
+.key .no { display: none; } .key[aria-pressed=false] .no { display: inline; } .key[aria-pressed=false] .yes { display: none; }
+.key.say { width: auto; padding: 0 18px 0 13px; display: flex; align-items: center; gap: 7px; font-size: 15px; }
+@media (hover: hover) { .key:hover { background: var(--over); } .key:hover svg.i { opacity: 1; } }
+#bar { left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); width: min(640px, calc(100vw - 32px)); height: 52px; padding: 0 4px; border-radius: 26px; display: flex; align-items: center; transform: translate(-50%, 18px); --at: translate(-50%, 0); }
+html:not([data-tone=dark]) #bar { background: #fffcf7a6; --behind: blur(12px) saturate(.8) brightness(1.18); }
+#where { flex: 1; min-width: 80px; display: flex; align-items: center; gap: 16px; padding: 0 14px 0 6px; }
+#page { flex: none; min-width: 66px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--dim); white-space: nowrap; }
+#page b { font-weight: 600; font-size: 15px; color: var(--fg); }
+input[type=range] { width: 100%; height: 44px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; --p: 50%; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: linear-gradient(90deg, var(--fg) var(--p), var(--down) var(--p)); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 18px; margin-top: -8px; border-radius: 2px; background: var(--fg); transition: transform .18s var(--out); }
+@media (hover: hover) { input[type=range]:hover::-webkit-slider-thumb { transform: scaleY(1.15); } }
+input[type=range]:active::-webkit-slider-thumb { transform: scale(1.5, 1.35); }
+#tools { right: calc(12px + env(safe-area-inset-right)); top: 50%; width: 52px; padding: 4px; border-radius: 26px; display: grid; transform: translate(14px, calc(-50% - 24px)); --at: translate(0, calc(-50% - 24px)); }
+#lens { position: absolute; left: 4px; top: 4px; width: 44px; height: 44px; border-radius: 22px; background: var(--lens); transform: translateY(calc(var(--y, 0) * 44px)); transition: transform .4s cubic-bezier(.3, 1.3, .5, 1); }
+#tools .key svg.i { opacity: 1; stroke-opacity: .74; } #tools .key .own { stroke-opacity: 1; }
+#tools .key[aria-pressed=true] svg.i { stroke-opacity: 1; transform: scale(1.06); }
+@media (hover: hover) { #tools .key:hover svg.i { stroke-opacity: 1; } #tools .key[aria-pressed=true]:hover { background: none; } }
+#panel { right: max(16px, calc(50vw - 320px)); bottom: calc(76px + env(safe-area-inset-bottom)); width: min(456px, calc(100vw - 32px)); padding: 18px; border-radius: 26px; transform: translateY(12px); }
+#kinds { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 11px; }
+#kinds button { font-size: 13px; color: var(--dim); display: grid; justify-items: center; gap: 9px; transition: color .15s; }
+#kinds canvas { width: 100%; aspect-ratio: 5/6; border-radius: 6px; outline: 1.5px solid transparent; outline-offset: 2.5px; box-shadow: 0 0 0 .5px #0003, 0 4px 10px -4px #0005; transition: transform .26s var(--out), outline-color .2s; }
+@media (hover: hover) { #kinds button:hover { color: var(--fg); } #kinds button:hover canvas { transform: translateY(-2px); } }
+#kinds button:active canvas { transform: scale(.96); transition-duration: .08s; }
+#kinds [aria-pressed=true] { color: var(--fg); } #kinds [aria-pressed=true] canvas { outline-color: var(--fg); }
+#dials { display: grid; margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--hair); }
+#dials label { display: grid; grid-template-columns: 34px 1fr 46px; gap: 16px; align-items: center; font-size: 14px; }
+#dials output { text-align: right; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+#foot { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--dim); min-height: 16px; font-variant-numeric: tabular-nums; }
+#wide { position: fixed; right: calc(12px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); width: 48px; height: 48px; border-radius: 24px; background: none; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+#wide svg.i { width: 21px; height: 21px; opacity: .55; }
+body[data-ready=yes]:is([data-mode=desk], [data-mode=shelf]) #wide:not([hidden]) { opacity: 1; visibility: visible; transition: opacity .3s; }
+#wide:is(:hover, :focus-visible) { background: none; } #wide:is(:hover, :focus-visible) svg.i { opacity: .95; } #wide:active { background: none; } #wide:active svg.i { opacity: 1; }
+#near { right: calc(20px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); height: 52px; padding: 0 4px; border-radius: 26px; display: flex; align-items: center; transform: translateY(16px); }
+#light { position: fixed; right: calc(20px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 52px; height: 52px; border-radius: 26px; transform: translateY(12px); }
+#light:hover { background: var(--pane); } #light:active { opacity: .7; }
+html:not([data-room=day]) .moon, html:not([data-room=night]) .dome, html:not([data-room=oak]) .sun { display: none; }
+[aria-busy=true] { animation: wait .8s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes wait { to { opacity: .45; } }
+#card { left: calc(20px + env(safe-area-inset-left)); top: calc(20px + env(safe-area-inset-top)); width: min(352px, calc(100vw - 40px)); padding: 16px 18px 10px; border-radius: 28px; transform: translateY(-12px); }
+#as { display: flex; margin-bottom: 8px; padding: 3px; border-radius: 23px; background: var(--over); }
+#as button { position: relative; flex: 1; height: 40px; border-radius: 20px; font-size: 15px; color: var(--dim); transition: background .2s, color .2s; }
+#as button[aria-pressed=true] { background: var(--lens); color: var(--fg); } #as button:active { color: var(--fg); background: var(--down); }
+@media (hover: hover) { #as button:hover { color: var(--fg); } }
+#card[data-kind=paper] :is(#cloths, #drawings, #by) { display: none; }
+#card label { display: grid; grid-template-columns: 44px 1fr; align-items: center; font-size: 14px; color: var(--dim); border-bottom: 1px solid var(--hair); transition: border-color .2s; }
+#card label:focus-within { border-color: var(--fg); }
+#card input { font: inherit; font-size: 16px; height: 46px; width: 100%; min-width: 0; border: 0; outline: 0; background: none; color: var(--fg); user-select: text; -webkit-user-select: text; }
+#cloths, #drawings { display: grid; grid-template-columns: repeat(6, 1fr); gap: 11px; margin-top: 16px; }
+#cloths button, #drawings button { position: relative; border-radius: 6px; outline: 1.5px solid transparent; outline-offset: 2.5px; box-shadow: 0 0 0 .5px #0003, 0 4px 9px -4px #0006; background-size: cover; transition: transform .26s var(--out), outline-color .2s; }
+#cloths button { height: 38px; } #drawings canvas { display: block; width: 100%; border-radius: 6px; }
+:is(#cloths, #drawings) button::before { content: ""; position: absolute; inset: -8px -5px; }
+@media (hover: hover) { :is(#cloths, #drawings) button:hover { transform: translateY(-2px); } }
+:is(#cloths, #drawings) button:active { transform: scale(.95); transition-duration: .08s; }
+:is(#cloths, #drawings) [aria-pressed=true] { outline-color: var(--fg); }
+#card footer { display: flex; align-items: center; margin: 12px -10px 0; } #held { flex: 1; font-size: 12px; color: var(--dim); text-align: center; }
+.word { height: 44px; padding: 0 14px; border-radius: 22px; font-size: 15px; color: var(--dim); white-space: nowrap; transition: background .15s, color .15s, transform .12s; }
+@media (hover: hover) { .word:hover { background: var(--over); color: var(--fg); } }
+.word:active { background: var(--down); transform: scale(.96); }
+#done { color: var(--fg); font-weight: 600; } #gone[data-sure=yes] { color: var(--red); }
+@media (max-width: 790px) { body[data-bar=on][data-mode=read][data-panel=on] #tools { visibility: hidden; opacity: 0; transition: opacity .15s, visibility 0s .15s; } }
+@media (max-width: 620px) {
+  #bar { height: 96px; flex-wrap: wrap; align-content: center; justify-content: space-between; } #where { order: -1; flex: 1 0 100%; padding: 0 16px; } #panel { right: 16px; bottom: calc(120px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .pane, .key, #lens { transition-duration: .01s !important; } }
+</style>
+</head>
+<body data-mode="desk" data-bar="off">
+<canvas id="stage" tabindex="0" aria-label="书桌"></canvas>
+<canvas id="was" width="0" height="0"></canvas>
+<canvas id="live"></canvas>
+<canvas id="tail"></canvas>
+<div id="ring"></div>
+<div id="load" role="progressbar" aria-label="载入" aria-valuemin="0" aria-valuemax="100"><div class="tome"><b></b><b></b><i></i><i></i><i></i></div><div class="way"><span></span></div><div id="part">0%</div></div>
+<script>
+(() => {
+  let room = 'day', most = 0, code = 0;
+  try { const r = JSON.parse(localStorage.getItem('reading-room.v1')).room; room = { night: 'night', black: 'night', oak: 'oak' }[r] || 'day'; } catch {}
+  const at = document.documentElement.dataset; at.room = room; at.tone = room === 'day' ? 'light' : 'dark'; if (room !== 'day') document.querySelector('[name=theme-color]').content = '#0d0d0d';
+  const box = document.getElementById('load'), line = box.querySelector('span'), text = document.getElementById('part');
+  window.opening = (d) => {
+    if (d <= most) return;
+    most = d; const n = Math.round(d * 100);
+    line.style.transform = `scaleX(${d})`; text.textContent = `${n}%`; box.setAttribute('aria-valuenow', n);
+  };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (/\.m?js(\?|$)/.test(e.name)) opening(Math.min(0.075, ++code * 0.004)); }).observe({ type: 'resource', buffered: true }); } catch {}
+})();
+</script>
+<div id="note" class="pane thick" role="status"></div>
+<nav id="near" class="pane" aria-label="选书"><button id="back" class="key" aria-label="书桌" title="书桌"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><button id="bring" class="key say"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>导入</button><input id="file" type="file" accept="application/pdf,.pdf" hidden></nav>
+<button id="wide" class="key" aria-label="全屏" title="全屏" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path class="no" d="M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/><path class="yes" d="M9 4.500V9H4.500M19.500 9H15V4.500M15 19.500V15h4.500M4.500 15H9v4.500"/></svg></button>
+<button id="light" class="pane key" aria-label="换房间" title="换房间"><svg class="i" viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="3.8"/><path d="M12 3.500v1.800M12 18.700v1.800M3.500 12h1.800M18.700 12h1.800M6 6l1.300 1.300M16.700 16.700 18 18M18 6l-1.300 1.300M7.300 16.700 6 18"/></g><path class="dome" d="M5 11.500a7 7 0 0 1 14 0zM12 11.500v7M8.800 19h6.400"/><path class="moon" d="M19 14.200A7.600 7.600 0 0 1 9.800 5a7.600 7.600 0 1 0 9.200 9.200z"/></svg></button>
+<section id="card" class="pane thick" aria-label="装帧">
+  <div id="as" role="group" aria-label="类型"><button data-kind="book">书</button><button data-kind="paper">纸</button></div>
+  <label>标题<input id="title" type="text" maxlength="120" autocomplete="off" enterkeyhint="done"></label>
+  <label id="by">作者<input id="author" type="text" maxlength="60" autocomplete="off" enterkeyhint="done"></label>
+  <div id="cloths" role="group" aria-label="布面"></div>
+  <div id="drawings" role="group" aria-label="图案"></div>
+  <footer><button id="gone" class="word">移除</button><span id="held"></span><button id="done" class="word">完成</button></footer>
+</section>
+<nav id="bar" class="pane" aria-label="阅读">
+  <button id="desk" class="key" aria-label="书桌" title="书桌"><svg class="i" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+  <div id="where"><span id="page"></span><input id="at" type="range" min="1" max="2" value="1" aria-label="页码"></div>
+  <button id="stock" class="key" aria-label="纸张" title="纸张" aria-expanded="false" aria-controls="panel"><svg class="i" viewBox="0 0 24 24"><path d="M6 3.5h8.5l4 4v13H6z"/><path d="M14.2 3.8v4h4"/></svg></button>
+  <button id="trim" class="key" aria-label="裁边" title="裁边" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/><path class="no" d="M4 20 20 4"/></svg></button>
+  <button id="hush" class="key" aria-label="声音" title="声音" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path class="yes" d="M15.5 9.5a3.600 3.600 0 0 1 0 5M18 7a7.200 7.200 0 0 1 0 10"/><path class="no" d="m16 9.500 5 5M21 9.500l-5 5"/></svg></button>
+  <button id="full" class="key" aria-label="全屏" title="全屏" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path class="no" d="M4.500 9V4.500H9M15 4.500h4.500V9M19.500 15v4.500H15M9 19.500H4.500V15"/><path class="yes" d="M9 4.500V9H4.500M19.500 9H15V4.500M15 19.500V15h4.500M4.500 15H9v4.500"/></svg></button>
+</nav>
+<section id="panel" class="pane thick" aria-label="纸张"><div id="kinds"></div><div id="dials"></div><div id="foot"><span id="kept"></span><span id="fps"></span></div></section>
+<nav id="tools" class="pane" aria-label="笔"><i id="lens"></i>
+  <button id="rub" class="key" aria-label="橡皮" title="橡皮" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M9 19.500 4.300 14.800a1.500 1.500 0 0 1 0-2.100l8.400-8.400a1.500 1.500 0 0 1 2.100 0l5 5a1.500 1.500 0 0 1 0 2.100l-8.100 8.100zM8.500 8.500l7.100 7.100M8 19.500h12"/></svg></button>
+  <button id="undo" class="key" aria-label="撤销" title="撤销" disabled><svg class="i" viewBox="0 0 24 24"><path d="M8.500 5 4.500 9l4 4M5 9h9.500a5 5 0 0 1 0 10H9"/></svg></button>
+</nav>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
