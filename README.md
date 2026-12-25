@@ -14,3 +14,7 @@ https://suzukiritsu.github.io/shuzhuo/
 | *Mathematics of Data*, Generalization in Deep Learning | Volkan Cevher, EPFL | CC BY-NC-SA |
 | 18.102 Assignment 6 | Casey Rodriguez, [MIT OpenCourseWare](https://ocw.mit.edu) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | 18.103 Problem Set 3 | David Jerison, [MIT OpenCourseWare](https://ocw.mit.edu) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| *An Introduction to Measure Theory* (in the film) | Terence Tao | |
+| *Learning Theory from First Principles* (in the film) | Francis Bach | |
+| Prelude in C minor, BWV 847 (in the film) | J. S. Bach, played by Kimiko Ishizaka | public domain |
+| Strings, paper sounds (in the film) | VSCO 2 CE, Kenney | CC0 |
