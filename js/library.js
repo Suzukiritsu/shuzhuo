@@ -60,6 +60,7 @@ export class Library {
     const title = file.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').replace(/\s*\((?:z-?lib|1lib|z-library)[^)]*\)/gi, '').replace(/\s+/g, ' ').trim() || 'PDF';
     const b = { id, title, note: '', aspect: 0.707, box: BOX, ...firstLook(id, this.books), size: file.size, at: Date.now() };
     await run('readwrite', (s) => s.put({ ...b, file: new Blob([bytes], { type: 'application/pdf' }) }));
+    navigator.storage?.persist?.().catch(() => {}); // so that the browser does not clear it when room is short
     b.here = true;
     this.books.push(b);
     this.send(b);
