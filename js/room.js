@@ -11,7 +11,7 @@ import { bring, painting } from './load.js';
 const LIGHTS = {
   day: { wall: 0xd3cdc4, key: [1.0, 0.90, 0.77], power: 118, fill: [0.20, 0.215, 0.23], air: [0.30, 0.32, 0.345], plain: 0.85, page: [1.0, 0.965, 0.912], sky: [0.284, 0.282, 0.276], side: -0.75, dim: 0.06, fall: [0.050, 0.026], steam: [1, 1, 1, 0.16] },
   night: { wall: 0x0d0d0d, key: [1.0, 0.86, 0.70], power: 2.9, fill: [0.20, 0.185, 0.165], air: [0.055, 0.054, 0.054], plain: 0.45, page: [1.0, 0.945, 0.86], sky: [0.272, 0.258, 0.238], side: 0.90, dim: 0.08, fall: [0.055, -0.040], steam: [0.95, 0.90, 0.84, 0.26] },
-  oak: { wall: 0x120d09, key: [1.0, 0.80, 0.55], power: 3.7, fill: [0.23, 0.190, 0.145], air: [0.080, 0.067, 0.054], plain: 0.45, page: [1.0, 0.920, 0.790], sky: [0.272, 0.244, 0.205], side: 0.90, dim: 0.08, fall: [0.055, -0.040], steam: [0.95, 0.86, 0.74, 0.24] },
+  oak: { wall: 0x4a443d, key: [1.0, 0.84, 0.65], power: 2.8, fill: [0.23, 0.205, 0.172], air: [0.135, 0.124, 0.108], plain: 0.5, page: [1.0, 0.935, 0.835], sky: [0.272, 0.251, 0.222], side: 0.90, dim: 0.08, fall: [0.055, -0.040], steam: [0.95, 0.89, 0.81, 0.18] },
 };
 export const ROOMS = Object.keys(LIGHTS);
 const url = (p) => new URL(`../scene/${p}`, import.meta.url).href;
